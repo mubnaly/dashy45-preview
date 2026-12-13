@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="utf-8"/>
+    <title>Dalgamoun</title>
+
+    <base href="./"/>
+
+    <!--
+        Boot diagnostics. This app is installed on phones we cannot attach a debugger to,
+        and a failure before Angular renders used to leave a black screen with nothing to
+        go on. This script runs before the bundle, so it is already listening when the
+        bundle throws, and it draws the reason on the screen instead of nothing.
+    -->
+    <script>
+        (function () {
+            var shown = false;
+
+            function environment() {
+                var ua = navigator.userAgent || '(no user agent)';
+                var chrome = /Chrome\/([0-9]+)/.exec(ua);
+                return 'webview: ' + (chrome ? 'Chromium ' + chrome[1] : 'not Chromium') +
+                    '\nuser agent: ' + ua +
+                    '\ncordova object: ' + (typeof window.cordova) +
+                    '\nscripts on the page: ' + document.querySelectorAll('script').length +
+                    '\nlocation: ' + location.href;
+            }
+
+            function show(title, detail) {
+                if (shown) {
+                    return;
+                }
+                shown = true;
+                try {
+                    var box = document.createElement('pre');
+                    box.id = 'boot-error';
+                    box.style.cssText = 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:2147483647;' +
+                        'margin:0;padding:14px;overflow:auto;background:#ffffff;color:#b00020;' +
+                        'font:12px/1.45 monospace;direction:ltr;text-align:left;white-space:pre-wrap';
+                    box.textContent = 'APP FAILED TO START\n\n' + title + '\n\n' +
+                        (detail || '') + '\n\n--- ' + environment();
+                    (document.body || document.documentElement).appendChild(box);
+                } catch (ignored) {
+                    // there is nothing left to report with
+                }
+            }
+
+            window.addEventListener('error', function (event) {
+                var where = event && event.filename
+                    ? event.filename + ':' + event.lineno + ':' + event.colno
+                    : '';
+                show((event && event.message) || 'script error',
+                    (event && event.error && event.error.stack) || where);
+            }, true);
+
+            window.addEventListener('unhandledrejection', function (event) {
+                var reason = event && event.reason;
+                show('unhandled promise rejection', (reason && (reason.stack || reason.message)) || String(reason));
+            });
+
+            setTimeout(function () {
+                var root = document.querySelector('app-root');
+                if (!root || !root.children.length) {
+                    show('app-root is still empty after 20s: the web bundle never booted',
+                        'The WebView loaded index.html but Angular never rendered anything.'
+                        + '\nEither a script failed to parse or a module did not execute.');
+                }
+            }, 20000);
+        })();
+    </script>
+
+    <meta name="color-scheme" content="light dark"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, shrink-to-fit=no">
+    <!-- <meta name="viewport"
+        content="viewport-fit=cover, width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no" /> -->
+    <meta http-equiv="Content-Security-Policy" content="default-src * filesystem: cdvfile: file: data: gap: moodleappfs: blob: 'unsafe-inline' 'unsafe-eval' 'self' android-webview-video-poster: about:; frame-src * www.facebook.com web.facebook.com *.facebook.com *.fbcdn.net graph.facebook.com *.instagram.com">
+    <meta name="format-detection" content="telephone=no"/>
+    <meta name="msapplication-tap-highlight" content="no"/>
+
+    <link rel="icon" type="image/png" href="assets/icon/favicon.png"/>    <!--
+        Do NOT turn this back into a plain blocking <link rel="stylesheet">.
+
+        Chromium defers the execution of every <script> that follows a style sheet which
+        is still loading. googleapis.com is not always reachable (it is frequently slow
+        or blocked), and when this request hangs the HTML parser never reaches <body>:
+        Angular never boots, cordova's onDOMContentLoaded/deviceready never fire and the
+        app sits on a white screen after the splash for as long as the request is pending.
+        Loading it with rel="preload" keeps the fonts when the request succeeds while
+        never blocking the parser.
+    -->
+    <!--
+        The fonts themselves are imported by theme.scss / theme.custom.scss, so a
+        <link> here is redundant. It also could not work on the web build: the
+        served Content-Security-Policy has no 'unsafe-inline', so the `onload` that
+        promoted the preload to a stylesheet was refused ("Refused to execute
+        inline event handler") and the resource stayed an unused preload.
+    -->
+
+    <!-- add to homescreen for ios -->
+    <meta name="apple-mobile-web-app-capable" content="yes"/>
+    <meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+
+    <!--
+        Do NOT add <script src="cordova.js"></script> back here.
+
+        Capacitor injects the Cordova runtime itself (JSExport.getCordovaJS reads
+        assets/public/cordova.js and JSInjector inserts it right after <head>), so the
+        tag is redundant. It is also fatal: WebViewLocalServer.handleLocalRequest answers
+        any request for /cordova.js with an empty response (null body), so a blocking
+        <script src="cordova.js"> never completes loading and the HTML parser stalls on
+        it forever. The page never reaches <body>, Angular never boots, cordova's
+        onDOMContentLoaded channel never fires (so deviceready never fires) and the app
+        is stuck on a white screen after the splash.
+    -->
+    <!--
+        MathJax is NOT loaded here.
+
+        It is ~4.5 MB of assets in the APK (733 files, 16.3 MB uncompressed) and a blocking
+        script here paid for its startup on every cold start, on every screen, including
+        screens with no equations. It is now loaded on first use by
+        AddonFilterMathJaxLoaderHandler.ensureLoaded(), which only runs when the rendered
+        content actually contains an equation (a .filter_mathjaxloader_equation node).
+        The config script and MathJax.js are appended together, in that order, by the handler.
+    -->
+<link rel="stylesheet" href="styles.b7193d71772e7262.css"></head>
+
+<body style="background-color:#ffffff;">
+    <app-root style="display:block;min-height:100vh;background-color:#ffffff;"></app-root>
+<script src="runtime.e2bced95f854b678.js" type="module"></script><script src="polyfills.4834f7f1a0590339.js" type="module"></script><script src="scripts.5e79fb861b5ffab7.js" defer></script><script src="main.0dba6b44b5ceb77b.js" type="module"></script></body>
+
+</html>
